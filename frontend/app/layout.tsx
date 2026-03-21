@@ -1,11 +1,5 @@
 import type { Metadata } from "next";
-import {
-  Inter,
-  JetBrains_Mono,
-  Fraunces,
-  Newsreader,
-  Instrument_Sans,
-} from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import "./themes/bloomberg.css";
 import "./themes/editorial.css";
@@ -14,36 +8,14 @@ import { MainLayout } from "@/components/Layout/MainLayout";
 import { ThemeProvider } from "@/components/Theme/ThemeProvider";
 import { DesignThemeProvider } from "@/components/Theme/DesignThemeProvider";
 
-const inter = Inter({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
 });
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-});
-
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin"],
-});
-
-const instrumentSans = Instrument_Sans({
-  variable: "--font-instrument-sans",
-  subsets: ["latin"],
-});
-
-// Satoshi is a premium font - using Instrument Sans as alternative body font
-
 export const metadata: Metadata = {
-  title: "Stock Insight - AI 주식 분석",
-  description: "AI 기반 주식 딥리서치 분석 플랫폼",
+  title: "Stock Insight — AI 주식 딥리서치 분석",
+  description: "종목코드 하나로 전문가급 투자 분석 리포트를 받아보세요. 실시간 데이터 기반 AI 딥리서치.",
 };
 
 export default function RootLayout({
@@ -54,9 +26,9 @@ export default function RootLayout({
   return (
     <html lang="ko" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${jetbrainsMono.variable} ${fraunces.variable} ${newsreader.variable} ${instrumentSans.variable} font-sans antialiased`}
+        className={`${jetbrainsMono.variable} font-sans antialiased`}
       >
-        <ThemeProvider defaultTheme="light">
+        <ThemeProvider defaultTheme="dark">
           <DesignThemeProvider>
             <MainLayout>
               {children}

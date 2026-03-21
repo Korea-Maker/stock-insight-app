@@ -6,7 +6,7 @@ interface MainLayoutProps {
 
 export function MainLayout({ children }: MainLayoutProps): React.ReactElement {
   return (
-    <div className="min-h-screen w-full bg-background text-foreground font-sans">
+    <div className="min-h-screen w-full bg-background text-foreground font-sans grain">
       {children}
     </div>
   );

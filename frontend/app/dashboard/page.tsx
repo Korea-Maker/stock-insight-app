@@ -18,27 +18,27 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-sm border-b border-border">
+      <header className="sticky top-0 z-50 bg-background/60 backdrop-blur-2xl border-b border-border/40 glass-edge">
         <div className="container-wide">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-4">
               <Link
                 href="/"
-                className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+                className="flex items-center gap-2 text-muted-foreground hover:text-foreground spring-hover"
               >
                 <ArrowLeft className="h-4 w-4" />
               </Link>
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-                  <Sparkles className="h-4 w-4 text-primary-foreground" />
+                <div className="w-8 h-8 rounded-full bg-primary/15 ring-1 ring-primary/25 flex items-center justify-center">
+                  <Sparkles className="h-4 w-4 text-primary" />
                 </div>
-                <span className="font-semibold">Stock Insight</span>
+                <span className="font-bold tracking-tight">Stock Insight</span>
               </div>
             </div>
 
             <Link
               href="/history"
-              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground spring-hover"
             >
               <History className="h-4 w-4" />
               <span className="hidden sm:inline">히스토리</span>

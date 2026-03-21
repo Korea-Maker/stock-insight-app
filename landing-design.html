@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Insight — AI 주식 딥리서치 분석</title>
+  <meta name="description" content="종목코드 하나로 전문가급 투자 분석 리포트를 받아보세요. 실시간 데이터 기반 AI 딥리서치.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
+  <script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            accent: '#34d399',
+            surface: {
+              DEFAULT: 'rgba(255,255,255,0.03)',
+              hover: 'rgba(255,255,255,0.06)',
+              border: 'rgba(255,255,255,0.08)',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Grain Texture Overlay */
+    .grain::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 128px 128px;
+    }
+
+    /* Scroll Animations */
+    .reveal {
+      opacity: 0;
+      transform: translateY(2rem);
+      filter: blur(4px);
+      transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+    .reveal-delay-1 { transition-delay: 80ms; }
+    .reveal-delay-2 { transition-delay: 160ms; }
+    .reveal-delay-3 { transition-delay: 240ms; }
+    .reveal-delay-4 { transition-delay: 320ms; }
+    .reveal-delay-5 { transition-delay: 400ms; }
+
+    /* Floating Animation */
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-15px) rotate(1deg); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(-0.5deg); }
+    }
+
+    /* Gradient Mesh Rotation */
+    @keyframes meshRotate {
+      0% { transform: translate(-50%, -50%) rotate(0deg); }
+      100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    /* Nav Slide Down */
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-100%); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .nav-animate {
+      animation: slideDown 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Hero Stagger */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(2rem); filter: blur(4px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+    .hero-stagger > * {
+      opacity: 0;
+      animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .hero-stagger > *:nth-child(1) { animation-delay: 0.1s; }
+    .hero-stagger > *:nth-child(2) { animation-delay: 0.25s; }
+    .hero-stagger > *:nth-child(3) { animation-delay: 0.4s; }
+    .hero-stagger > *:nth-child(4) { animation-delay: 0.55s; }
+
+    .hero-card-animate {
+      opacity: 0;
+      animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards;
+    }
+
+    /* Spring Transitions */
+    .spring-hover {
+      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Marquee */
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Counter Animation */
+    .counter { font-variant-numeric: tabular-nums; }
+
+    /* Glass highlight */
+    .glass-edge {
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.1), 0 0 0 1px rgba(255,255,255,0.06);
+    }
+
+    /* Mobile Menu */
+    .mobile-menu {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .mobile-menu.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .mobile-menu.open .menu-item {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .menu-item {
+      opacity: 0;
+      transform: translateY(1rem);
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .menu-item:nth-child(1) { transition-delay: 0.05s; }
+    .menu-item:nth-child(2) { transition-delay: 0.1s; }
+    .menu-item:nth-child(3) { transition-delay: 0.15s; }
+    .menu-item:nth-child(4) { transition-delay: 0.2s; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+
+    /* Selection */
+    ::selection { background: rgba(52, 211, 153, 0.25); }
+
+    /* Word breaking for Korean */
+    .break-keep { word-break: keep-all; overflow-wrap: break-word; }
+  </style>
+</head>
+
+<body class="bg-[#0a0a0a] text-zinc-100 font-sans antialiased grain">
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- GRADIENT MESH BACKGROUND                    -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="fixed inset-0 -z-10 overflow-hidden">
+    <div class="absolute top-[20%] left-[15%] w-[600px] h-[600px] rounded-full opacity-[0.07]"
+         style="background: radial-gradient(circle, #34d399 0%, transparent 70%); animation: meshRotate 45s linear infinite;"></div>
+    <div class="absolute bottom-[10%] right-[10%] w-[500px] h-[500px] rounded-full opacity-[0.04]"
+         style="background: radial-gradient(circle, #34d399 0%, transparent 70%); animation: meshRotate 60s linear infinite reverse;"></div>
+    <div class="absolute top-[60%] left-[50%] w-[400px] h-[400px] rounded-full opacity-[0.03]"
+         style="background: radial-gradient(circle, #f59e0b 0%, transparent 70%); animation: meshRotate 50s linear infinite;"></div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- NAVIGATION — Floating Glass Pill            -->
+  <!-- ═══════════════════════════════════════════ -->
+  <nav class="fixed top-5 inset-x-0 z-50 flex justify-center px-4 nav-animate">
+    <div class="flex items-center justify-between gap-3 px-3 py-2 rounded-full backdrop-blur-2xl bg-white/[0.04] border border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.4)] glass-edge w-full max-w-2xl">
+      <!-- Logo -->
+      <a href="#" class="flex items-center gap-2.5 pl-1 group flex-shrink-0">
+        <div class="flex items-center justify-center w-8 h-8 rounded-full bg-accent/15 ring-1 ring-accent/25 spring-hover group-hover:scale-110 group-hover:bg-accent/20 group-active:scale-95">
+          <iconify-icon icon="solar:graph-up-bold" class="text-accent text-base"></iconify-icon>
+        </div>
+        <span class="text-sm font-bold tracking-tight text-zinc-100 hidden sm:inline">Stock Insight</span>
+      </a>
+
+      <!-- Nav Links — Desktop -->
+      <div class="hidden md:flex items-center gap-1">
+        <a href="#features" class="px-3 py-1.5 text-[13px] font-medium text-zinc-400 hover:text-zinc-100 rounded-full hover:bg-white/[0.06] spring-hover">기능</a>
+        <a href="#how-it-works" class="px-3 py-1.5 text-[13px] font-medium text-zinc-400 hover:text-zinc-100 rounded-full hover:bg-white/[0.06] spring-hover">사용 방법</a>
+        <a href="#testimonials" class="px-3 py-1.5 text-[13px] font-medium text-zinc-400 hover:text-zinc-100 rounded-full hover:bg-white/[0.06] spring-hover">후기</a>
+      </div>
+
+      <!-- CTA + Mobile Hamburger -->
+      <div class="flex items-center gap-2">
+        <a href="#cta" class="flex items-center gap-2 px-5 py-2 rounded-full bg-accent text-[#0a0a0a] text-[13px] font-semibold spring-hover hover:scale-[1.03] hover:shadow-[0_0_24px_rgba(52,211,153,0.25)] active:scale-[0.97]">
+          <span>시작하기</span>
+          <iconify-icon icon="solar:arrow-right-linear" class="text-sm"></iconify-icon>
+        </a>
+        <!-- Hamburger — Mobile Only -->
+        <button id="menuBtn" class="md:hidden flex items-center justify-center w-9 h-9 rounded-full hover:bg-white/[0.06] spring-hover" aria-label="메뉴 열기">
+          <iconify-icon icon="solar:hamburger-menu-linear" class="text-xl text-zinc-300"></iconify-icon>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu Overlay -->
+  <div id="mobileMenu" class="mobile-menu fixed inset-0 z-[55] backdrop-blur-3xl bg-[#0a0a0a]/90 flex flex-col items-center justify-center gap-6">
+    <button id="menuClose" class="absolute top-6 right-6 w-10 h-10 rounded-full bg-white/[0.06] flex items-center justify-center" aria-label="메뉴 닫기">
+      <iconify-icon icon="solar:close-circle-linear" class="text-2xl text-zinc-300"></iconify-icon>
+    </button>
+    <a href="#features" class="menu-item text-2xl font-semibold text-zinc-100 hover:text-accent spring-hover">기능</a>
+    <a href="#how-it-works" class="menu-item text-2xl font-semibold text-zinc-100 hover:text-accent spring-hover">사용 방법</a>
+    <a href="#testimonials" class="menu-item text-2xl font-semibold text-zinc-100 hover:text-accent spring-hover">후기</a>
+    <a href="#cta" class="menu-item mt-4 px-8 py-4 rounded-full bg-accent text-[#0a0a0a] text-lg font-bold spring-hover hover:scale-[1.03]">지금 시작하기</a>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- HERO — Split Layout                         -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="min-h-[100dvh] flex items-center pt-28 pb-16 md:pt-32 md:pb-24">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+
+        <!-- Left — Text Content -->
+        <div class="lg:col-span-7 hero-stagger break-keep">
+          <!-- Eyebrow -->
+          <div>
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] uppercase tracking-[0.15em] font-medium bg-accent/10 text-accent border border-accent/20">
+              <iconify-icon icon="solar:chart-2-bold" class="text-sm"></iconify-icon>
+              AI 주식 딥리서치 플랫폼
+            </span>
+          </div>
+
+          <!-- Headline -->
+          <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight mt-6">
+            종목 입력부터<br>
+            리포트까지, <span class="text-accent">3분</span>
+          </h1>
+
+          <!-- Subtitle -->
+          <p class="text-lg md:text-xl text-zinc-400 leading-relaxed max-w-[55ch] mt-6">
+            실시간 시장 데이터와 AI 분석 엔진이 투자 의사결정에 필요한 핵심 인사이트를 정리합니다. 종목코드 하나면 충분합니다.
+          </p>
+
+          <!-- CTAs -->
+          <div class="flex flex-col sm:flex-row items-start gap-4 mt-10">
+            <a href="#cta" class="group flex items-center gap-3 px-8 py-4 rounded-full bg-accent text-[#0a0a0a] text-lg font-semibold spring-hover hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(52,211,153,0.2)] active:scale-[0.98]">
+              <span>무료로 시작하기</span>
+              <span class="flex items-center justify-center w-8 h-8 rounded-full bg-[#0a0a0a]/10">
+                <iconify-icon icon="solar:arrow-right-linear" class="text-base spring-hover group-hover:translate-x-0.5"></iconify-icon>
+              </span>
+            </a>
+            <a href="#how-it-works" class="flex items-center gap-2 px-6 py-4 rounded-full text-zinc-400 text-base font-medium hover:text-zinc-100 hover:bg-white/[0.04] spring-hover border border-transparent hover:border-white/[0.08]">
+              <iconify-icon icon="solar:play-circle-linear" class="text-xl"></iconify-icon>
+              <span>작동 방식 보기</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right — Analysis Card Preview -->
+        <div class="lg:col-span-5 hero-card-animate" style="animation: floatSlow 6s ease-in-out infinite;">
+          <!-- Double-Bezel Card -->
+          <div class="bg-white/[0.04] ring-1 ring-white/[0.08] p-1.5 rounded-[1.75rem]">
+            <div class="bg-white/[0.03] rounded-[calc(1.75rem-0.375rem)] p-6 space-y-5 glass-edge">
+
+              <!-- Card Header -->
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-accent/15 flex items-center justify-center">
+                    <iconify-icon icon="solar:chart-square-bold" class="text-accent text-xl"></iconify-icon>
+                  </div>
+                  <div>
+                    <div class="font-bold text-zinc-100">Apple Inc.</div>
+                    <div class="text-xs text-zinc-500">AAPL · 미국</div>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-accent/15 text-accent border border-accent/20">
+                  <iconify-icon icon="solar:arrow-up-linear" class="text-sm"></iconify-icon>
+                  Buy
+                </span>
+              </div>
+
+              <!-- Price -->
+              <div class="flex items-end justify-between pt-1">
+                <div>
+                  <div class="text-3xl font-bold tracking-tight text-zinc-50">$237.59</div>
+                  <div class="text-sm font-medium text-accent mt-0.5">+1.24% 오늘</div>
+                </div>
+                <div class="text-right text-xs text-zinc-500 space-y-0.5">
+                  <div>1주 <span class="text-accent">+3.87%</span></div>
+                  <div>1개월 <span class="text-red-400">-2.15%</span></div>
+                </div>
+              </div>
+
+              <!-- Divider -->
+              <div class="h-px bg-white/[0.06]"></div>
+
+              <!-- Risk Score -->
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-zinc-500">리스크 스코어</span>
+                <div class="flex items-center gap-2">
+                  <div class="flex gap-1">
+                    <div class="w-2 h-2 rounded-full bg-accent"></div>
+                    <div class="w-2 h-2 rounded-full bg-accent"></div>
+                    <div class="w-2 h-2 rounded-full bg-accent"></div>
+                    <div class="w-2 h-2 rounded-full bg-accent"></div>
+                    <div class="w-2 h-2 rounded-full bg-zinc-700"></div>
+                    <div class="w-2 h-2 rounded-full bg-zinc-700"></div>
+                    <div class="w-2 h-2 rounded-full bg-zinc-700"></div>
+                    <div class="w-2 h-2 rounded-full bg-zinc-700"></div>
+                    <div class="w-2 h-2 rounded-full bg-zinc-700"></div>
+                    <div class="w-2 h-2 rounded-full bg-zinc-700"></div>
+                  </div>
+                  <span class="text-xs font-semibold text-zinc-300">4/10</span>
+                </div>
+              </div>
+
+              <!-- Key Points Preview -->
+              <div class="space-y-2">
+                <div class="text-xs text-zinc-500 uppercase tracking-wider font-medium">핵심 포인트</div>
+                <div class="space-y-1.5">
+                  <div class="flex items-start gap-2">
+                    <div class="w-4 h-4 rounded-full bg-accent/10 text-accent text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">1</div>
+                    <span class="text-xs text-zinc-400 leading-relaxed">Apple Intelligence와 M4 칩으로 AI 시대 선도</span>
+                  </div>
+                  <div class="flex items-start gap-2">
+                    <div class="w-4 h-4 rounded-full bg-accent/10 text-accent text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">2</div>
+                    <span class="text-xs text-zinc-400 leading-relaxed">서비스 매출 25% 돌파, 고마진 구독 성장</span>
+                  </div>
+                  <div class="flex items-start gap-2">
+                    <div class="w-4 h-4 rounded-full bg-accent/10 text-accent text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">3</div>
+                    <span class="text-xs text-zinc-400 leading-relaxed">인도 시장 확대로 중국 의존도 분산</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Footer -->
+              <div class="flex items-center justify-between pt-1 text-[11px] text-zinc-600">
+                <div class="flex items-center gap-1.5">
+                  <iconify-icon icon="solar:cpu-bolt-linear" class="text-sm"></iconify-icon>
+                  GPT-4o-mini
+                </div>
+                <span>신뢰도: 높음 · 3.2초</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- METRICS STRIP — Social Proof Numbers        -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="py-12 border-y border-white/[0.04]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
+        <div class="text-center reveal">
+          <div class="text-3xl md:text-4xl font-bold tracking-tight text-zinc-100 counter" data-target="12847" data-suffix="+">0</div>
+          <div class="text-sm text-zinc-500 mt-1 break-keep">분석 리포트 생성</div>
+        </div>
+        <div class="text-center reveal reveal-delay-1">
+          <div class="text-3xl md:text-4xl font-bold tracking-tight text-zinc-100">4.87<span class="text-lg text-zinc-500">/5.0</span></div>
+          <div class="text-sm text-zinc-500 mt-1 break-keep">사용자 만족도</div>
+        </div>
+        <div class="text-center reveal reveal-delay-2">
+          <div class="text-3xl md:text-4xl font-bold tracking-tight text-accent">3분</div>
+          <div class="text-sm text-zinc-500 mt-1 break-keep">평균 분석 소요시간</div>
+        </div>
+        <div class="text-center reveal reveal-delay-3">
+          <div class="text-3xl md:text-4xl font-bold tracking-tight text-zinc-100 counter" data-target="98.7" data-suffix="%" data-decimal="true">0</div>
+          <div class="text-sm text-zinc-500 mt-1 break-keep">분석 완료율</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- FEATURES — Asymmetric Bento Grid            -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section id="features" class="py-24 md:py-32 lg:py-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      <!-- Section Header -->
+      <div class="mb-16 max-w-2xl reveal break-keep">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.15em] font-medium bg-accent/10 text-accent">핵심 기능</span>
+        <h2 class="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-tight mt-4">
+          데이터를 인사이트로,<br>인사이트를 결정으로
+        </h2>
+        <p class="text-zinc-400 text-lg leading-relaxed mt-4">
+          복잡한 시장 데이터를 AI가 분석하고 정리하여, 투자에 필요한 핵심만 전달합니다.
+        </p>
+      </div>
+
+      <!-- Bento Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
+
+        <!-- Large Card — Deep Research -->
+        <div class="md:col-span-7 reveal">
+          <div class="h-full bg-white/[0.03] border border-white/[0.06] rounded-2xl p-8 md:p-10 spring-hover hover:bg-white/[0.05] hover:border-white/[0.1] group">
+            <div class="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center mb-6 spring-hover group-hover:scale-110 group-hover:bg-accent/15">
+              <iconify-icon icon="solar:document-text-bold" class="text-accent text-2xl"></iconify-icon>
+            </div>
+            <h3 class="text-xl md:text-2xl font-bold tracking-tight break-keep">딥리서치 분석 엔진</h3>
+            <p class="text-zinc-400 leading-relaxed mt-3 break-keep max-w-[50ch]">
+              기업 펀더멘털, 기술적 지표, 뉴스 센티먼트를 종합 분석합니다. 단순 데이터 나열이 아닌, 투자 판단에 필요한 맥락과 근거를 제공합니다.
+            </p>
+            <div class="flex items-center gap-3 mt-6 text-sm text-zinc-500">
+              <span class="flex items-center gap-1.5">
+                <iconify-icon icon="solar:check-circle-bold" class="text-accent"></iconify-icon>
+                펀더멘털 분석
+              </span>
+              <span class="flex items-center gap-1.5">
+                <iconify-icon icon="solar:check-circle-bold" class="text-accent"></iconify-icon>
+                기술적 분석
+              </span>
+              <span class="flex items-center gap-1.5">
+                <iconify-icon icon="solar:check-circle-bold" class="text-accent"></iconify-icon>
+                뉴스 분석
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Small Card — Real-time Data -->
+        <div class="md:col-span-5 reveal reveal-delay-1">
+          <div class="h-full bg-white/[0.03] border border-white/[0.06] rounded-2xl p-8 spring-hover hover:bg-white/[0.05] hover:border-white/[0.1] group">
+            <div class="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center mb-6 spring-hover group-hover:scale-110 group-hover:bg-accent/15">
+              <iconify-icon icon="solar:bolt-circle-bold" class="text-accent text-2xl"></iconify-icon>
+            </div>
+            <h3 class="text-xl font-bold tracking-tight break-keep">실시간 시장 데이터</h3>
+            <p class="text-zinc-400 leading-relaxed mt-3 break-keep">
+              Finnhub API 기반으로 최신 가격, 변동률, 거래량을 실시간으로 반영합니다.
+            </p>
+          </div>
+        </div>
+
+        <!-- Small Card — Timeframe -->
+        <div class="md:col-span-5 reveal reveal-delay-2">
+          <div class="h-full bg-white/[0.03] border border-white/[0.06] rounded-2xl p-8 spring-hover hover:bg-white/[0.05] hover:border-white/[0.1] group">
+            <div class="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center mb-6 spring-hover group-hover:scale-110 group-hover:bg-accent/15">
+              <iconify-icon icon="solar:calendar-bold" class="text-accent text-2xl"></iconify-icon>
+            </div>
+            <h3 class="text-xl font-bold tracking-tight break-keep">맞춤 투자기간 전략</h3>
+            <p class="text-zinc-400 leading-relaxed mt-3 break-keep">
+              단기, 중기, 장기 각 투자 시계에 최적화된 전략과 촉매 요인을 분리하여 분석합니다.
+            </p>
+          </div>
+        </div>
+
+        <!-- Large Card — Risk Scoring -->
+        <div class="md:col-span-7 reveal reveal-delay-3">
+          <div class="h-full bg-white/[0.03] border border-white/[0.06] rounded-2xl p-8 md:p-10 spring-hover hover:bg-white/[0.05] hover:border-white/[0.1] group">
+            <div class="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center mb-6 spring-hover group-hover:scale-110 group-hover:bg-accent/15">
+              <iconify-icon icon="solar:shield-check-bold" class="text-accent text-2xl"></iconify-icon>
+            </div>
+            <h3 class="text-xl md:text-2xl font-bold tracking-tight break-keep">다차원 리스크 평가</h3>
+            <p class="text-zinc-400 leading-relaxed mt-3 break-keep max-w-[50ch]">
+              변동성, 기업 고유 리스크, 산업 리스크, 거시경제, 유동성, 규제 등 6개 축으로 위험도를 세밀하게 평가합니다.
+            </p>
+            <!-- Mini Risk Visual -->
+            <div class="flex items-center gap-4 mt-6 p-4 rounded-xl bg-white/[0.03] border border-white/[0.04]">
+              <div class="flex gap-1">
+                <div class="w-3 h-3 rounded-full bg-accent"></div>
+                <div class="w-3 h-3 rounded-full bg-accent"></div>
+                <div class="w-3 h-3 rounded-full bg-accent"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                <div class="w-3 h-3 rounded-full bg-zinc-700"></div>
+                <div class="w-3 h-3 rounded-full bg-zinc-700"></div>
+                <div class="w-3 h-3 rounded-full bg-zinc-700"></div>
+                <div class="w-3 h-3 rounded-full bg-zinc-700"></div>
+                <div class="w-3 h-3 rounded-full bg-zinc-700"></div>
+              </div>
+              <span class="text-sm text-zinc-400">리스크 5/10 — 보통</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full-Width Card — Sentiment -->
+        <div class="md:col-span-12 reveal reveal-delay-4">
+          <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-8 md:p-10 spring-hover hover:bg-white/[0.05] hover:border-white/[0.1] group">
+            <div class="flex flex-col md:flex-row md:items-center gap-6 md:gap-12">
+              <div class="flex-shrink-0">
+                <div class="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center mb-4 md:mb-0 spring-hover group-hover:scale-110 group-hover:bg-accent/15">
+                  <iconify-icon icon="solar:users-group-rounded-bold" class="text-accent text-2xl"></iconify-icon>
+                </div>
+              </div>
+              <div class="flex-1 break-keep">
+                <h3 class="text-xl md:text-2xl font-bold tracking-tight">시장 심리 & 센티먼트 분석</h3>
+                <p class="text-zinc-400 leading-relaxed mt-2 max-w-[65ch]">
+                  기관 투자자 동향, 공매도 비율, 전체 투자 심리를 분석하여 시장이 해당 종목을 어떻게 바라보고 있는지 한눈에 파악할 수 있습니다.
+                </p>
+              </div>
+              <div class="flex gap-3 flex-shrink-0">
+                <div class="px-4 py-2 rounded-full bg-accent/10 text-accent text-sm font-medium border border-accent/15">강세</div>
+                <div class="px-4 py-2 rounded-full bg-white/[0.06] text-zinc-400 text-sm font-medium border border-white/[0.06]">중립</div>
+                <div class="px-4 py-2 rounded-full bg-white/[0.06] text-zinc-400 text-sm font-medium border border-white/[0.06]">약세</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- HOW IT WORKS — Numbered Timeline            -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section id="how-it-works" class="py-24 md:py-32 lg:py-40 border-t border-white/[0.04]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      <!-- Section Header — Right Aligned for variance -->
+      <div class="mb-20 max-w-2xl ml-auto text-right reveal break-keep">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.15em] font-medium bg-accent/10 text-accent">사용 방법</span>
+        <h2 class="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-tight mt-4">
+          복잡한 과정 없이,<br>바로 분석을 시작하세요
+        </h2>
+      </div>
+
+      <!-- Steps -->
+      <div class="space-y-16 md:space-y-24">
+
+        <!-- Step 1 -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-16 items-center reveal">
+          <div class="md:col-span-5 break-keep">
+            <div class="text-7xl md:text-8xl font-bold text-accent/10 leading-none">01</div>
+            <h3 class="text-2xl md:text-3xl font-bold tracking-tight mt-2">종목 검색</h3>
+            <p class="text-zinc-400 leading-relaxed mt-3 max-w-[40ch]">
+              종목코드나 회사명을 입력하면 실시간 자동완성으로 원하는 종목을 빠르게 찾을 수 있습니다.
+            </p>
+          </div>
+          <div class="md:col-span-7">
+            <!-- Mock Search UI -->
+            <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-6 glass-edge">
+              <div class="flex items-center gap-3 px-5 py-4 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+                <iconify-icon icon="solar:magnifer-linear" class="text-xl text-zinc-500"></iconify-icon>
+                <span class="text-zinc-400">AAPL</span>
+                <span class="ml-auto text-xs text-zinc-600">Enter</span>
+              </div>
+              <div class="mt-3 space-y-1">
+                <div class="flex items-center gap-3 px-4 py-3 rounded-lg bg-accent/5 border border-accent/10">
+                  <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
+                    <iconify-icon icon="solar:global-linear" class="text-accent"></iconify-icon>
+                  </div>
+                  <div>
+                    <div class="text-sm font-medium text-zinc-100">Apple Inc.</div>
+                    <div class="text-xs text-zinc-500">AAPL · 미국</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/[0.03]">
+                  <div class="w-8 h-8 rounded-lg bg-white/[0.06] flex items-center justify-center">
+                    <iconify-icon icon="solar:global-linear" class="text-zinc-500"></iconify-icon>
+                  </div>
+                  <div>
+                    <div class="text-sm font-medium text-zinc-300">Applied Materials</div>
+                    <div class="text-xs text-zinc-500">AMAT · 미국</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-16 items-center reveal">
+          <!-- Visual first on desktop (reversed) -->
+          <div class="md:col-span-7 md:order-1 order-2">
+            <!-- Mock Timeframe UI -->
+            <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-6 glass-edge">
+              <div class="text-xs text-zinc-500 uppercase tracking-wider font-medium mb-4">투자 기간 선택</div>
+              <div class="grid grid-cols-3 gap-3">
+                <div class="flex flex-col items-center gap-1 px-4 py-5 rounded-xl border border-white/[0.06] bg-white/[0.03] hover:bg-white/[0.05] spring-hover cursor-pointer">
+                  <span class="font-bold text-zinc-300">단기</span>
+                  <span class="text-xs text-zinc-500">1-3개월</span>
+                </div>
+                <div class="flex flex-col items-center gap-1 px-4 py-5 rounded-xl border-2 border-accent bg-accent/10 cursor-pointer">
+                  <span class="font-bold text-accent">중기</span>
+                  <span class="text-xs text-accent/70">3-12개월</span>
+                </div>
+                <div class="flex flex-col items-center gap-1 px-4 py-5 rounded-xl border border-white/[0.06] bg-white/[0.03] hover:bg-white/[0.05] spring-hover cursor-pointer">
+                  <span class="font-bold text-zinc-300">장기</span>
+                  <span class="text-xs text-zinc-500">1년+</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="md:col-span-5 md:order-2 order-1 md:text-right break-keep">
+            <div class="text-7xl md:text-8xl font-bold text-accent/10 leading-none">02</div>
+            <h3 class="text-2xl md:text-3xl font-bold tracking-tight mt-2">투자기간 선택</h3>
+            <p class="text-zinc-400 leading-relaxed mt-3 max-w-[40ch] md:ml-auto">
+              단기, 중기, 장기 중 투자 목표에 맞는 기간을 선택하세요. 각 시계에 맞는 전략이 달라집니다.
+            </p>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-16 items-center reveal">
+          <div class="md:col-span-5 break-keep">
+            <div class="text-7xl md:text-8xl font-bold text-accent/10 leading-none">03</div>
+            <h3 class="text-2xl md:text-3xl font-bold tracking-tight mt-2">리포트 확인</h3>
+            <p class="text-zinc-400 leading-relaxed mt-3 max-w-[40ch]">
+              AI가 생성한 종합 분석 리포트를 확인하세요. 투자 의견, 리스크, 시장 심리, 촉매 요인까지 한눈에 정리됩니다.
+            </p>
+          </div>
+          <div class="md:col-span-7">
+            <!-- Mock Report Summary -->
+            <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-6 glass-edge space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <iconify-icon icon="solar:document-text-bold" class="text-accent text-lg"></iconify-icon>
+                  <span class="font-semibold text-zinc-200">분석 리포트 완료</span>
+                </div>
+                <span class="text-xs text-zinc-500">3.2초 소요</span>
+              </div>
+              <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.04]">
+                  <div class="text-accent font-bold">Buy</div>
+                  <div class="text-[11px] text-zinc-500 mt-0.5">투자 의견</div>
+                </div>
+                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.04]">
+                  <div class="text-zinc-100 font-bold">4/10</div>
+                  <div class="text-[11px] text-zinc-500 mt-0.5">리스크</div>
+                </div>
+                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.04]">
+                  <div class="text-accent font-bold">강세</div>
+                  <div class="text-[11px] text-zinc-500 mt-0.5">시장 심리</div>
+                </div>
+              </div>
+              <div class="text-xs text-zinc-500 leading-relaxed break-keep">
+                "강력한 생태계, AI 리더십, 서비스 매출 성장, 안정적인 현금 흐름을 바탕으로 중기 투자에 적합합니다..."
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- TESTIMONIALS — Masonry Layout               -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section id="testimonials" class="py-24 md:py-32 lg:py-40 border-t border-white/[0.04]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      <!-- Section Header — Center for contrast with previous right-aligned -->
+      <div class="text-center mb-16 reveal break-keep">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.15em] font-medium bg-accent/10 text-accent">사용자 후기</span>
+        <h2 class="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-tight mt-4">
+          투자자들이 직접 경험한 결과
+        </h2>
+      </div>
+
+      <!-- Masonry Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+        <!-- Testimonial 1 — Tall -->
+        <div class="reveal">
+          <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-8 spring-hover hover:bg-white/[0.05] hover:border-white/[0.1] break-keep">
+            <div class="flex gap-1 mb-5">
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+            </div>
+            <p class="text-zinc-300 leading-relaxed">
+              "매번 증권사 리포트를 찾아 읽는 게 번거로웠는데, 종목코드만 넣으면 핵심만 정리해주니까 의사결정 속도가 확실히 빨라졌습니다. 특히 리스크 스코어링이 직관적이라 포트폴리오 리밸런싱에 많이 활용하고 있습니다."
+            </p>
+            <div class="flex items-center gap-3 mt-6 pt-6 border-t border-white/[0.06]">
+              <img src="https://i.pravatar.cc/150?u=yoonseo-ha" alt="" class="w-10 h-10 rounded-full" loading="lazy" decoding="async">
+              <div>
+                <div class="text-sm font-semibold text-zinc-200">하윤서</div>
+                <div class="text-xs text-zinc-500">포트폴리오 매니저 · 브릿지웍스</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Testimonial 2 — Medium + Stat Card -->
+        <div class="space-y-5 reveal reveal-delay-1">
+          <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-8 spring-hover hover:bg-white/[0.05] hover:border-white/[0.1] break-keep">
+            <div class="flex gap-1 mb-5">
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+            </div>
+            <p class="text-zinc-300 leading-relaxed">
+              "미국 주식 투자를 시작하면서 정보 비대칭이 가장 큰 장벽이었는데, 이 서비스 덕분에 영문 리서치를 일일이 읽지 않아도 됩니다."
+            </p>
+            <div class="flex items-center gap-3 mt-6 pt-6 border-t border-white/[0.06]">
+              <img src="https://i.pravatar.cc/150?u=dohyun-park" alt="" class="w-10 h-10 rounded-full" loading="lazy" decoding="async">
+              <div>
+                <div class="text-sm font-semibold text-zinc-200">박도현</div>
+                <div class="text-xs text-zinc-500">스타트업 대표 · 베리파이</div>
+              </div>
+            </div>
+          </div>
+          <!-- Extra stat card for masonry effect -->
+          <div class="bg-accent/[0.06] border border-accent/15 rounded-2xl p-6 text-center">
+            <div class="text-3xl font-bold text-accent">93%</div>
+            <div class="text-sm text-zinc-400 mt-1 break-keep">리포트 내용이 투자 판단에<br>도움이 되었다고 응답</div>
+          </div>
+        </div>
+
+        <!-- Testimonial 3 — Tall -->
+        <div class="reveal reveal-delay-2">
+          <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-8 spring-hover hover:bg-white/[0.05] hover:border-white/[0.1] break-keep">
+            <div class="flex gap-1 mb-5">
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-accent"></iconify-icon>
+              <iconify-icon icon="solar:star-bold" class="text-zinc-600"></iconify-icon>
+            </div>
+            <p class="text-zinc-300 leading-relaxed">
+              "AI 분석이라고 하면 뜬구름 잡는 내용이 많은데, 여기는 구체적인 수치와 근거를 같이 보여줘서 신뢰가 갑니다. 투자기간별로 다른 관점의 분석을 제공하는 것도 좋고, 미래 촉매 파트는 특히 유용합니다. 한 가지 아쉬운 점은 한국 주식도 지원됐으면 합니다."
+            </p>
+            <div class="flex items-center gap-3 mt-6 pt-6 border-t border-white/[0.06]">
+              <img src="https://i.pravatar.cc/150?u=seojin-lee" alt="" class="w-10 h-10 rounded-full" loading="lazy" decoding="async">
+              <div>
+                <div class="text-sm font-semibold text-zinc-200">이서진</div>
+                <div class="text-xs text-zinc-500">리서치 애널리스트 · 넥스트비전</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- CTA — Full-Bleed Conversion Section         -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section id="cta" class="py-24 md:py-32 lg:py-40 border-t border-white/[0.04] relative overflow-hidden">
+    <!-- CTA Background Gradient -->
+    <div class="absolute inset-0 -z-10">
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full opacity-[0.08]"
+           style="background: radial-gradient(circle, #34d399 0%, transparent 70%);"></div>
+    </div>
+
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center reveal break-keep">
+      <h2 class="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight">
+        다음 투자 결정,<br>
+        <span class="text-accent">데이터로 검증하세요</span>
+      </h2>
+      <p class="text-lg md:text-xl text-zinc-400 leading-relaxed mt-6 max-w-[50ch] mx-auto">
+        종목코드 하나면 3분 안에 전문가급 분석 리포트를 받아볼 수 있습니다. 지금 바로 시작하세요.
+      </p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10">
+        <a href="/dashboard" class="group flex items-center gap-3 px-10 py-5 rounded-full bg-accent text-[#0a0a0a] text-lg font-bold spring-hover hover:scale-[1.02] hover:shadow-[0_0_40px_rgba(52,211,153,0.25)] active:scale-[0.98]">
+          <span>무료로 시작하기</span>
+          <span class="flex items-center justify-center w-8 h-8 rounded-full bg-[#0a0a0a]/10">
+            <iconify-icon icon="solar:arrow-right-linear" class="text-base spring-hover group-hover:translate-x-0.5"></iconify-icon>
+          </span>
+        </a>
+      </div>
+      <p class="text-sm text-zinc-500 mt-6">분석 1회당 3,900원 · 분석 실패 시 자동 환불</p>
+
+      <!-- Trust Badges -->
+      <div class="flex items-center justify-center gap-6 mt-10 text-xs text-zinc-600">
+        <span class="flex items-center gap-1.5">
+          <iconify-icon icon="solar:lock-keyhole-bold" class="text-sm text-zinc-500"></iconify-icon>
+          SSL 암호화
+        </span>
+        <span class="flex items-center gap-1.5">
+          <iconify-icon icon="solar:shield-check-bold" class="text-sm text-zinc-500"></iconify-icon>
+          안전 결제
+        </span>
+        <span class="flex items-center gap-1.5">
+          <iconify-icon icon="solar:refresh-bold" class="text-sm text-zinc-500"></iconify-icon>
+          실패 시 환불
+        </span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- FOOTER — Minimal                            -->
+  <!-- ═══════════════════════════════════════════ -->
+  <footer class="py-12 border-t border-white/[0.04]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+        <!-- Logo -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-full bg-accent/15 flex items-center justify-center ring-1 ring-accent/25">
+            <iconify-icon icon="solar:graph-up-bold" class="text-accent text-sm"></iconify-icon>
+          </div>
+          <span class="text-sm font-bold tracking-tight text-zinc-300">Stock Insight</span>
+        </div>
+
+        <!-- Disclaimer -->
+        <p class="text-xs text-zinc-600 text-center max-w-md break-keep">
+          본 서비스는 정보 제공 목적이며, 투자 자문이 아닙니다. 투자의 최종 책임은 본인에게 있습니다.
+        </p>
+
+        <!-- Links -->
+        <div class="flex items-center gap-5 text-xs text-zinc-500">
+          <a href="/dashboard" class="hover:text-zinc-300 spring-hover">분석</a>
+          <a href="/history" class="hover:text-zinc-300 spring-hover">히스토리</a>
+        </div>
+      </div>
+
+      <div class="text-center mt-8 text-[11px] text-zinc-700">
+        &copy; 2026 Stock Insight. All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCRIPTS                                     -->
+  <!-- ═══════════════════════════════════════════ -->
+  <script>
+    // ── IntersectionObserver for scroll reveal ──
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    // ── Counter Animation ──
+    const counterObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const el = entry.target;
+          const target = parseFloat(el.dataset.target);
+          const suffix = el.dataset.suffix || '';
+          const isDecimal = el.dataset.decimal === 'true';
+          const duration = 2000;
+          const startTime = performance.now();
+
+          function update(currentTime) {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const current = target * eased;
+
+            if (isDecimal) {
+              el.textContent = current.toFixed(1) + suffix;
+            } else {
+              el.textContent = Math.floor(current).toLocaleString() + suffix;
+            }
+
+            if (progress < 1) {
+              requestAnimationFrame(update);
+            }
+          }
+
+          requestAnimationFrame(update);
+          counterObserver.unobserve(el);
+        }
+      });
+    }, { threshold: 0.5 });
+
+    document.querySelectorAll('.counter').forEach(el => counterObserver.observe(el));
+
+    // ── Mobile Menu ──
+    const menuBtn = document.getElementById('menuBtn');
+    const menuClose = document.getElementById('menuClose');
+    const mobileMenu = document.getElementById('mobileMenu');
+
+    menuBtn.addEventListener('click', () => {
+      mobileMenu.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    });
+
+    menuClose.addEventListener('click', () => {
+      mobileMenu.classList.remove('open');
+      document.body.style.overflow = '';
+    });
+
+    // Close mobile menu on link click
+    mobileMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        mobileMenu.classList.remove('open');
+        document.body.style.overflow = '';
+      });
+    });
+
+    // ── Smooth Scroll for anchor links ──
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
