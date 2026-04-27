@@ -22,4 +22,4 @@ setuptools  # pykrx requires pkg_resources
 
 # LLM Providers
 openai>=1.0.0
-anthropic>=0.18.0
+anthropic>=0.97.0
