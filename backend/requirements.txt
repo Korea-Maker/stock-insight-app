@@ -17,7 +17,7 @@ httpx>=0.24.0
 yfinance>=0.2.40
 pykrx>=1.0.0
 pandas>=2.0.0
-numpy>=2.0.0
+numpy>=2.4.4
 setuptools  # pykrx requires pkg_resources
 
 # LLM Providers
